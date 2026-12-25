@@ -5,3 +5,4 @@ disable-model-invocation: true
 ---
 
 调用 Skill 工具并指定 `grilling`。
+# test-echo-20261225
