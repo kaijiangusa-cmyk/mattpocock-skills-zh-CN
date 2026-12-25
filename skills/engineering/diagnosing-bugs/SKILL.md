@@ -97,6 +97,22 @@ Phase 1 完成条件：loop **tight** 且 **red-capable**。你能指出 **一�
 
 **测试前把 ranked list 展示给用户。** 用户常常有 domain knowledge，可以立即重排（"we just deployed a change to #3"），或知道哪些 hypotheses 已被排除。便宜 checkpoint，大幅省时。不要因此阻塞；如果用户 AFK，就按你的排序继续。
 
+### Intermittent environment failures: the ledger is your loop
+
+Environment failures (boot, networking, scheduled jobs, updates) usually have no test seam and no reliable repro, so Phase 1's feedback loop doesn't exist. Its substitute is the **ledger artifact**: the append-only record that timestamps what actually happened. Name it before theorising, and read it before asserting a mechanism.
+
+| Symptom class | Ledger to read first |
+|---|---|
+| Windows/WSL boot-time networking | `Microsoft-Windows-Kernel-Boot` Event ID 27 — boot type `0x0` = full boot, `0x1` = fast-startup resume |
+| Update "did not take effect" | `git reflog --date=iso` pull timestamp vs the service's `ActiveEnterTimestamp` |
+| Scheduled job failed | the execution-DB row: status **and duration** — a seconds-long failure is a refused dispatch; a minutes-long one ran and failed at settle |
+| Service vanished silently | instance boot/uptime plus the process's last log line (a clean last line means external termination, not a crash) |
+
+Two rules follow:
+
+- **If a cheap artifact can falsify your mechanism, read it first.** Environment state leaves timestamps; a wrong theory costs the user a round trip and a retraction.
+- **"State accumulates over many cycles" is the classic unfalsified guess.** Check whether a single cycle's timestamps already rule it out before building an accumulation story — and when the artifact contradicts you, say so explicitly and withdraw the claim instead of layering a bigger explanation on top.
+
 ## Phase 4 - 插桩
 
 每个 probe 都必须映射到 Phase 3 的某个具体 prediction。**一次只改变一个变量。**
